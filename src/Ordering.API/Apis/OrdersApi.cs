@@ -131,7 +131,7 @@ public static class OrdersApi
 
         if (requestId == Guid.Empty)
         {
-            services.Logger.LogWarning("Invalid IntegrationEvent - RequestId is missing - {@IntegrationEvent}", request);
+            services.Logger.LogWarning("Invalid IntegrationEvent - RequestId is missing - UserId: {UserId}", request.UserId);
             return TypedResults.BadRequest("RequestId is missing.");
         }
 
@@ -182,4 +182,14 @@ public record CreateOrderRequest(
     string CardSecurityNumber,
     int CardTypeId,
     string Buyer,
-    List<BasketItem> Items);
+    List<BasketItem> Items)
+{
+    // The compiler-generated ToString() prints every property, including the
+    // card number, CVV, card holder and address. Print only non-sensitive
+    // fields so that logging this record can never leak payment or personal data.
+    protected virtual bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append($"UserId = {UserId}, CardTypeId = {CardTypeId}, ItemCount = {Items?.Count ?? 0}");
+        return true;
+    }
+}
